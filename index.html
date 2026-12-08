@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IELTS 7.5 Lab</title></head>
+<body style="margin:0;background:#F6F5FB;font-family:system-ui,-apple-system,sans-serif;color:#6B6880;display:flex;align-items:center;justify-content:center;min-height:100vh">
+<p id="msg">Đang tải IELTS 7.5 Lab…</p>
+<script>
+/* Cửa vào RIÊNG của khoá 7.5. Giao diện ở thư mục app/; không có hoặc quá 8 giây thì lấy ở máy chủ Google của 7.5. */
+(function(){
+var API="https://script.google.com/macros/s/AKfycbwJIcVh8qN5fEDIZISAekI-0r-PEv3YRoeIrWZFj6q7p0P27ZUw2nxlkiBN9KTYL0aaeA/exec";
+var bai=(new URLSearchParams(location.search).get("bai")||"SP75L1").replace(/[^A-Za-z0-9]/g,"");
+var msg=document.getElementById("msg"),show=function(h){if(h.indexOf("</html>")<0)throw new Error("thiếu file");document.open();document.write(h);document.close()};
+var ac=new AbortController(),t=setTimeout(function(){ac.abort()},8000);
+fetch("app/"+bai+".html",{cache:"no-cache",signal:ac.signal}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(h){clearTimeout(t);show(h)})
+ .catch(function(){clearTimeout(t);msg.textContent="Mạng chậm, đang thử cách khác…";
+  fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:"api_app",args:[bai]})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error);show(j.data)})
+  .catch(function(e){msg.textContent="Chưa tải được bài ("+e.message+"). Kiểm tra mạng rồi tải lại trang."})});
+})();
+</script></body></html>
