@@ -650,6 +650,7 @@ b.ok{color:var(--E)}b.bad{color:var(--L)}
 .auit.sel{outline:2px solid var(--P);border-radius:10px}.auplay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.auplay audio{height:36px;max-width:100%}
 .aidet{margin:6px 0}.aiv p{margin:.25em 0}.aiv ul{margin:.1em 0 .3em;padding-left:1.3em}.aist{margin-top:6px}.aist .tx{font-style:italic;color:var(--muted)}
 .resg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:6px}.resg span{background:#fff;border-radius:10px;padding:4px 10px;white-space:nowrap}.vim{display:inline;color:var(--muted);font-weight:400;font-style:normal}.resg span *{display:inline}.resg b{margin-right:6px}
+.rlev{display:inline-block;width:90px;height:8px;border-radius:6px;background:#e5e4ef;overflow:hidden;vertical-align:middle;margin-left:8px}.rlev i{display:block;height:100%;width:0;background:#2f9e6e;transition:width .2s}.rmute{color:#c2410c;margin-left:6px}.pill.warn{background:#fff1e6;color:#9a3412;white-space:normal}
 
 </style>
 </head>
@@ -984,23 +985,25 @@ const DRV=["https:","","drive.google.com",""].join("/");
 const auV=(r,k)=>String((r||{})["au_"+k]||"").split("|");
 function upAudio(k,b,s){if(b.size>AU_MAX){UP[k]="big";recAll();return}UP[k]="go";recAll();const fr=new FileReader();
   fr.onload=()=>call("api_upAudio",L,CL,ME,k,b.type,String(fr.result).split(",")[1],s).then(r=>{MINE["au_"+k]=r.v;LS.set("draft-"+L+CL+ME,MINE);UP[k]="ok";recAll()}).catch(()=>{UP[k]="err";recAll()});fr.readAsDataURL(b)}
-function upH(k){const u=UP[k];return u==="go"?`<span class="pill">☁ Đang gửi cô…</span>`:u==="err"?`<button type="button" class="btn ghost sm keep" data-ru="${k}">⚠ Chưa gửi được · Gửi lại</button>`:u==="big"?`<span class="pill">Bản thu dài quá, không gửi được. Em ⬇ tải về.</span>`:(u==="ok"||auV(MINE,k)[0])?`<span class="pill g">☁ Cô đã nhận</span>`:""}
+function upH(k){const u=UP[k];return u==="go"?`<span class="pill">☁ Đang gửi cô…</span>`:u==="err"?`<button type="button" class="btn ghost sm keep" data-ru="${k}">⚠ Chưa gửi được · Gửi lại</button>`:u==="mute"?`<span class="pill warn">⚠ Máy không thu được tiếng (micro im lặng). Mac: Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Micro → bật cho trình duyệt; kiểm tra micro không bị tắt tiếng; rồi thu lại.</span>`:u==="big"?`<span class="pill">Bản thu dài quá, không gửi được. Em ⬇ tải về.</span>`:(u==="ok"||auV(MINE,k)[0])?`<span class="pill g">☁ Cô đã nhận</span>`:""}
 const recH=(k,max,lab)=>T()?"":`<div class="rec keep" data-rec="${k}" data-max="${max}" data-lab="${esc(lab||"")}"></div>`;
 const sec=k=>+(MINE["rl_"+k]||0);
 function recDraw(el){const k=el.dataset.rec,max=+el.dataset.max,o=REC[k],on=RON&&RON.k===k,s=sec(k),sig=[on,o&&o.url,s,UP[k],auV(MINE,k)[0],MINE["tx_"+k],(prow().find(r=>r.name===ME)||{})["aiok_"+k]].join("|");
   if(el._sig!==sig){el._sig=sig;el.classList.toggle("on",!!on);
-    el.innerHTML=on?`<button type="button" class="btn keep rstop" data-rs="${k}">⏹ Dừng</button><b class="mono rtime">0:00</b><span class="small">/ ${mmss(max)}${RON.mic?" · đang thu âm":" · đang tính giờ"}</span>`
+    el.innerHTML=on?`<button type="button" class="btn keep rstop" data-rs="${k}">⏹ Dừng</button><b class="mono rtime">0:00</b><span class="small">/ ${mmss(max)}${RON.mic?" · đang thu âm":" · đang tính giờ"}</span>${RON.mic?`<span class="rlev" title="Âm lượng micro"><i></i></span><span class="small rmute"></span>`:""}`
      :`<button type="button" class="btn keep" data-rg="${k}">🎙 ${s?"Thu lại":"Thu âm"}${el.dataset.lab?" · "+esc(el.dataset.lab):""}</button><button type="button" class="btn ghost sm keep" data-rn="${k}" title="Không có micro, hoặc đang nói với bạn cùng phòng">⏱ Nói, không thu âm</button>${s?`<span class="pill g">✓ đã nói ${mmss(s)}</span>`:""}${o?`<audio controls class="keep" src="${o.url}"></audio><button type="button" class="btn ghost sm keep" data-rd="${k}">⬇ Tải bản thu</button>`:""}${upH(k)}${aiStuH(k)}`}
-  if(on)el.querySelector(".rtime").textContent=mmss((Date.now()-RON.t0)/1000)}
+  if(on){el.querySelector(".rtime").textContent=mmss((Date.now()-RON.t0)/1000);const lv=el.querySelector(".rlev i");if(lv)lv.style.width=Math.min(100,Math.round((RON.lv||0)*400))+"%";const mu=el.querySelector(".rmute");if(mu)mu.textContent=RON.mic&&RON.an&&!RON.pk&&RON.ac.state==="running"&&Date.now()-RON.t0>2500?"⚠ Chưa nghe thấy tiếng: kiểm tra micro":""}}
 const recAll=()=>document.querySelectorAll("[data-rec]").forEach(recDraw);
 function recStart(k,mic){if(RON)return toast("Em dừng bản đang thu trước nhé");DLG.pause();const el=document.querySelector(`[data-rec="${k}"]`),max=+el.dataset.max;
-  const go=st=>{RON={k,max,mic:!!st,t0:Date.now(),st,ch:[]};if(AIQ(k))srStart(k);if(st){const mr=RON.mr=new MediaRecorder(st),ch=RON.ch;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:mr.mimeType||"audio/webm"});if(REC[k])URL.revokeObjectURL(REC[k].url);REC[k]={url:URL.createObjectURL(b),type:b.type,b};if(RON0&&RON0.k===k)upAudio(k,b,RON0.s);recAll()};mr.start()}recAll()};
+  const go=st=>{RON={k,max,mic:!!st,t0:Date.now(),st,ch:[]};if(AIQ(k))srStart(k);if(st){const mr=RON.mr=new MediaRecorder(st),ch=RON.ch;mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:mr.mimeType||"audio/webm"});if(REC[k])URL.revokeObjectURL(REC[k].url);REC[k]={url:URL.createObjectURL(b),type:b.type,b};if(RON0&&RON0.k===k){if(RON0.mute){UP[k]="mute";toast("Máy không thu được tiếng (micro im lặng). Mac: Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Micro → bật cho trình duyệt; kiểm tra micro không bị tắt tiếng; rồi thu lại.")}else upAudio(k,b,RON0.s)}recAll()};mr.start();try{const ac=RON.ac=RECAC,an=RON.an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);RON.pk=0;RON.buf=new Float32Array(an.fftSize)}catch(x){RON.an=null}}recAll()};
   if(!mic)return go(null);
   if(!navigator.mediaDevices||!window.MediaRecorder)return toast("Trình duyệt này không thu âm được. Em bấm “⏱ Nói, không thu âm”.");
+  try{RECAC=RECAC||new (window.AudioContext||window.webkitAudioContext)();RECAC.resume()}catch(x){RECAC=null}
   RON={k:"",wait:true};navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{RON=null;go(st)}).catch(()=>{RON=null;toast("Chưa mở được micro. Cho phép micro trên trình duyệt, hoặc bấm “⏱ Nói, không thu âm”.")})}
-let RON0=null;
-function recStop(){if(!RON||RON.wait)return;const o=RON,s=Math.round((Date.now()-o.t0)/1000);RON=null;RON0={k:o.k,s};srStop(o.k,s);if(o.mr)o.mr.stop();save({["rl_"+o.k]:String(Math.max(s,sec(o.k)&&s<5?sec(o.k):s))},true);recAll();draw()}
-setInterval(()=>{if(RON&&!RON.wait){if((Date.now()-RON.t0)/1000>=RON.max){recStop();toast("Hết giờ, web đã dừng thu")}else recAll()}},250);
+let RON0=null,RECAC=null;
+function recStop(){if(!RON||RON.wait)return;const o=RON,s=Math.round((Date.now()-o.t0)/1000);RON=null;recLev();RON0={k:o.k,s,mute:!!o.an&&o.ac.state==="running"&&o.pk<0.002};srStop(o.k,s);if(o.mr)o.mr.stop();save({["rl_"+o.k]:String(Math.max(s,sec(o.k)&&s<5?sec(o.k):s))},true);recAll();draw()}
+const recLev=()=>{const o=RON;if(!o||!o.an)return;o.an.getFloatTimeDomainData(o.buf);let m=0;for(let i=0;i<o.buf.length;i++){const v=Math.abs(o.buf[i]);if(v>m)m=v}o.lv=m;if(m>o.pk)o.pk=m};
+setInterval(()=>{recLev();if(RON&&!RON.wait){if((Date.now()-RON.t0)/1000>=RON.max){recStop();toast("Hết giờ, web đã dừng thu")}else recAll()}},250);
 window.addEventListener("beforeunload",e=>{if(Object.keys(REC).length){e.preventDefault();e.returnValue=""}});
 const recN=(k,min)=>prow().filter(r=>+r["rl_"+k]>=(min||1)).length;
 /* câu mẫu: HS ghi từ khoá (từ 3 từ) và nói từ 10 giây mới mở được; hoặc cô bấm hiện cho cả lớp */
