@@ -967,22 +967,23 @@ function srStart(k){if(!SRC)return;SRK=k;SRF=[];SRI="";try{SR=new SRC();SR.lang=
   SR.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")SRK=""};
   SR.onend=()=>{if(RON&&!RON.wait&&RON.k===SRK&&SR)try{SR.start()}catch(x){}};SR.start()}catch(x){SR=null}}
 function srStop(k,s){const r=SR;SR=null;if(!r||SRK!==k)return;try{r.stop()}catch(x){}
-  setTimeout(()=>{const tx=(SRF.join(" ")+" "+SRI).replace(/\s+/g," ").trim();SRK="";if(!tx)return;save({["tx_"+k]:tx},true);recAll();aiAsk(k,tx,s)},1200)}
+  setTimeout(()=>{const tx=(SRF.join(" ")+" "+SRI).replace(/\s+/g," ").trim();SRK="";if(!tx)return;save({["tx_"+k]:tx},true);recAll()},1200)}
 const AIQ=k=>{let m;if((m=/^(late|morn|busy)(\d)$/.exec(k))){const x=C.p1.find(x=>x.id===m[1]);return{part:"Part 1",q:x.qs[+m[2]].q}}
   if(k==="t1"||k==="t2")return{part:"Part 2",q:C.cue.t+": "+C.cue.b.join("; ")+". "+C.cue.e};if((m=/^q(\d)$/.exec(k))&&C.p3[+m[1]])return{part:"Part 3",q:C.p3[+m[1]].q};return null};
 const PHR=()=>C.vocabAll.map(v=>v.w).join(" · ");
-function aiAsk(k,tx,s,nm){const Q=AIQ(k);if(!Q||!AION)return;const who=nm||ME;AIB[who+"|"+k]="go";recAll();if(T())draw();
-  call("api_aiGrade",L,CL,who,k,Q.part,Q.q,tx,s,PHR()).then(r=>{AIB[who+"|"+k]="";if(who===ME){MINE["ai_"+k]=JSON.stringify(r);LS.set("draft-"+L+CL+ME,MINE)}if(T()){const R=prow().find(x=>x.name===who);if(R)R["ai_"+k]=JSON.stringify(r)}recAll();if(T())draw()})
-   .catch(e=>{AIB[who+"|"+k]="err:"+String(e&&e.message||e).slice(0,120);recAll();if(T())draw()})}
+function aiAsk(k,tx,s,nm){const Q=AIQ(k);if(!Q||!T()||!nm)return;AIB[nm+"|"+k]="go";draw();
+  call("api_aiGrade",L,CL,PIN,nm,k,Q.part,Q.q,tx,s,PHR()).then(r=>{AIB[nm+"|"+k]="";const R=prow().find(x=>x.name===nm);if(R){R["ai_"+k]=JSON.stringify(r);delete R["aiok_"+k]}AIED[nm+"|"+k]=null;draw()})
+   .catch(e=>{AIB[nm+"|"+k]="err:"+String(e&&e.message||e).slice(0,160);draw()})}
+const AIED={};
 let AION=false;setTimeout(()=>call("api_aiOn").then(r=>{AION=!!(r&&r.on);recAll();if(T())draw()}).catch(()=>{}),1500);
 const aiP=v=>{try{return v?JSON.parse(v):null}catch(e){return null}};
-function aiView(o){if(!o)return "";const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join("");
-  return `<div class="aiv"><p><b>Ước lượng</b> · Fluency <b>${o.fc}</b> · Vocabulary <b>${o.lr}</b> · Grammar <b>${o.gra}</b> <span class="small muted">(AI chấm từ lời chép, không chấm phát âm)</span></p>
-   <p>🧩 ${esc(o.parts)}</p>${o.used&&o.used.length?`<p>✅ Cụm đã dùng: <b>${esc(o.used.join(" · "))}</b></p>`:""}${o.misused&&o.misused.length?`<p>⚠ Dùng chưa đúng:</p><ul>${li(o.misused)}</ul>`:""}
-   ${o.fixes&&o.fixes.length?`<p>✏ Sửa câu:</p><ul>${o.fixes.map(f=>`<li><s>${esc(f.wrong)}</s> → <b>${esc(f.right)}</b> <span class="small muted">${esc(f.why)}</span></li>`).join("")}</ul>`:""}
-   <p>👍 ${esc(o.good)}</p><p>🎯 ${esc(o.next)}</p></div>`}
-function aiStuH(k){const tx=MINE["tx_"+k],o=aiP(MINE["ai_"+k]),b=AIB[ME+"|"+k]||"";if(!tx&&!b)return "";
-  return `<details class="keep aist"><summary class="small">📝 Web nghe được em nói${o&&RV()["ais_"+cur]?" · 🤖 nhận xét":""}</summary><p class="small tx">${esc(tx||"")}</p>${b==="go"?`<p class="small muted">🤖 Đang chấm…</p>`:""}${o?(RV()["ais_"+cur]?aiView(o):`<p class="small muted">🤖 Nhận xét tự động đã xong, cô sẽ mở cho em xem.</p>`):""}</details>`}
+const fixH=o=>o.fixes&&o.fixes.length?`<p>✏ Sửa câu:</p><ul>${o.fixes.map(f=>`<li><s>${esc(f.wrong)}</s> → <b>${esc(f.right)}</b> <span class="small muted">${esc(f.why)}</span></li>`).join("")}</ul>`:"";
+function aiStuView(o){return `<div class="aiv"><p class="fbp">${esc(o.fb)}</p>${fixH(o)}<p>🎯 ${esc(o.next)}</p></div>`}
+function aiView(o){if(!o)return "";
+  return `<div class="aiv"><p><b>Ước lượng</b> · FC <b>${o.fc}</b> · LR <b>${o.lr}</b> · GRA <b>${o.gra}</b> <span class="small muted">(từ lời chép, chưa có phát âm)</span></p>
+   <p>🧩 ${esc(o.parts)}</p>${o.used&&o.used.length?`<p>📚 Cụm của bài: <b>${esc(o.used.join(" · "))}</b></p>`:""}${o.gv?`<p class="small gvn">🔒 Ghi chú cho cô: ${esc(o.gv)}</p>`:""}</div>`}
+function aiStuH(k){const tx=MINE["tx_"+k],me=prow().find(r=>r.name===ME)||{},o=aiP(me["aiok_"+k]||MINE["aiok_"+k]);if(!tx&&!o)return "";
+  return `<details class="keep aist"${o?" open":""}><summary class="small">${o?"💬 Cô đã nhận xét câu này":"📝 Web nghe được em nói"}</summary>${tx?`<p class="small tx">${esc(tx)}</p>`:""}${o?aiStuView(o):""}</details>`}
 const DRV=["https:","","drive.google.com",""].join("/");
 const auV=(r,k)=>String((r||{})["au_"+k]||"").split("|");
 function upAudio(k,b,s){if(b.size>AU_MAX){UP[k]="big";recAll();return}UP[k]="go";recAll();const fr=new FileReader();
@@ -990,7 +991,7 @@ function upAudio(k,b,s){if(b.size>AU_MAX){UP[k]="big";recAll();return}UP[k]="go"
 function upH(k){const u=UP[k];return u==="go"?`<span class="pill">☁ Đang gửi cô…</span>`:u==="err"?`<button type="button" class="btn ghost sm keep" data-ru="${k}">⚠ Chưa gửi được · Gửi lại</button>`:u==="big"?`<span class="pill">Bản thu dài quá, không gửi được. Em ⬇ tải về.</span>`:(u==="ok"||auV(MINE,k)[0])?`<span class="pill g">☁ Cô đã nhận</span>`:""}
 const recH=(k,max,lab)=>T()?"":`<div class="rec keep" data-rec="${k}" data-max="${max}" data-lab="${esc(lab||"")}"></div>`;
 const sec=k=>+(MINE["rl_"+k]||0);
-function recDraw(el){const k=el.dataset.rec,max=+el.dataset.max,o=REC[k],on=RON&&RON.k===k,s=sec(k),sig=[on,o&&o.url,s,UP[k],auV(MINE,k)[0],MINE["tx_"+k],MINE["ai_"+k],AIB[ME+"|"+k],RV()["ais_"+cur],AION].join("|");
+function recDraw(el){const k=el.dataset.rec,max=+el.dataset.max,o=REC[k],on=RON&&RON.k===k,s=sec(k),sig=[on,o&&o.url,s,UP[k],auV(MINE,k)[0],MINE["tx_"+k],(prow().find(r=>r.name===ME)||{})["aiok_"+k]].join("|");
   if(el._sig!==sig){el._sig=sig;el.classList.toggle("on",!!on);
     el.innerHTML=on?`<button type="button" class="btn keep rstop" data-rs="${k}">⏹ Dừng</button><b class="mono rtime">0:00</b><span class="small">/ ${mmss(max)}${RON.mic?" · đang thu âm":" · đang tính giờ"}</span>`
      :`<button type="button" class="btn keep" data-rg="${k}">🎙 ${s?"Thu lại":"Thu âm"}${el.dataset.lab?" · "+esc(el.dataset.lab):""}</button><button type="button" class="btn ghost sm keep" data-rn="${k}" title="Không có micro, hoặc đang nói với bạn cùng phòng">⏱ Nói, không thu âm</button>${s?`<span class="pill g">✓ đã nói ${mmss(s)}</span>`:""}${o?`<audio controls class="keep" src="${o.url}"></audio><button type="button" class="btn ghost sm keep" data-rd="${k}">⬇ Tải bản thu</button>`:""}${upH(k)}${aiStuH(k)}`}
@@ -1083,13 +1084,16 @@ let AUP=null,AISEL="";
 function auCard(){const ks=(SFIELDS[cur]||[]).filter(x=>x.indexOf("rl_")===0).map(x=>x.slice(3));if(!T()||!ks.length)return "";
   const rows=prow().map(r=>[r,ks.filter(k=>auV(r,k)[0]||r["tx_"+k])]).filter(x=>x[1].length),aik=ks.some(AIQ),sh=!!RV()["ais_"+cur];
   const item=(r,k)=>{const [id,s,mime]=auV(r,k),o=aiP(r["ai_"+k]),b=AIB[r.name+"|"+k]||"",sel=AISEL===r.name+"|"+k,dl=`${r.name} - ${L} - ${k}.${/mp4|m4a/.test(mime)?"m4a":/ogg/.test(mime)?"ogg":"webm"}`;
-    return `<span class="auit${sel?" sel":""}">${id?`<button type="button" class="btn ghost sm" data-ap="${esc(r.name+"|"+k+"|"+id+"|"+mime)}">▶ ${esc(auLab(k))} <span class="muted">${mmss(+s||+r["rl_"+k]||0)}</span></button><button type="button" class="btn ghost sm" data-au="${esc(id+"|"+mime)}" data-dl="${esc(dl)}" title="Tải về">⬇</button>`:`<span class="small">${esc(auLab(k))}</span>`}${r["tx_"+k]||o?`<button type="button" class="btn ghost sm" data-ais="${esc(r.name+"|"+k)}" title="Lời chép + nhận xét">${o?`🤖 ${o.fc}/${o.lr}/${o.gra}`:b==="go"?"🤖 …":"📝"}</button>`:""}</span>`};
-  let det="";if(AISEL){const [nm,k]=AISEL.split("|"),r=prow().find(x=>x.name===nm);if(r&&ks.indexOf(k)>=0){const o=aiP(r["ai_"+k]),b=AIB[nm+"|"+k]||"";
-    det=`<div class="card tint aidet"><div class="actions"><b>${esc(nm)} · ${esc(auLab(k))}</b><span style="margin-left:auto"></span>${AION&&AIQ(k)&&r["tx_"+k]?`<button type="button" class="btn ghost sm" data-air="${esc(nm+"|"+k)}">🔁 Chấm lại</button>`:""}<button type="button" class="btn ghost sm" data-ais="">✕</button></div>
-     <p class="small"><b>📝 Lời chép tự động:</b> ${esc(r["tx_"+k]||"(không có: máy HS không nhận giọng được)")}</p>${b==="go"?`<p class="small muted">🤖 Đang chấm…</p>`:b?`<p class="small">⚠ ${esc(b.slice(4))}</p>`:""}${o?aiView(o):""}</div>`}}
+    return `<span class="auit${sel?" sel":""}">${id?`<button type="button" class="btn ghost sm" data-ap="${esc(r.name+"|"+k+"|"+id+"|"+mime)}">▶ ${esc(auLab(k))} <span class="muted">${mmss(+s||+r["rl_"+k]||0)}</span></button><button type="button" class="btn ghost sm" data-au="${esc(id+"|"+mime)}" data-dl="${esc(dl)}" title="Tải về">⬇</button>`:`<span class="small">${esc(auLab(k))}</span>`}${r["tx_"+k]||o?`<button type="button" class="btn ghost sm" data-ais="${esc(r.name+"|"+k)}" title="Lời chép + nhận xét">${r["aiok_"+k]?"✅ ":""}${o?`🤖 ${o.fc}/${o.lr}/${o.gra}`:b==="go"?"🤖 …":AIQ(k)?"🤖 Chấm":"📝"}</button>`:""}</span>`};
+  let det="";if(AISEL){const [nm,k]=AISEL.split("|"),r=prow().find(x=>x.name===nm);if(r&&ks.indexOf(k)>=0){const o=aiP(r["ai_"+k]),b=AIB[nm+"|"+k]||"",sent=!!r["aiok_"+k],ed=AIED[AISEL]!=null?AIED[AISEL]:o?o.fb:"";
+    const can=AIQ(k)&&r["tx_"+k];
+    det=`<div class="card tint aidet"><div class="actions"><b>${esc(nm)} · ${esc(auLab(k))}</b><span style="margin-left:auto"></span>${can?`<button type="button" class="btn${o?" ghost":""} sm" data-air="${esc(nm+"|"+k)}"${b==="go"?" disabled":""}>${o?"🔁 Chấm lại":"🤖 Chấm bằng AI"}</button>`:""}<button type="button" class="btn ghost sm" data-ais="">✕</button></div>
+     <p class="small"><b>📝 Lời chép tự động:</b> ${esc(r["tx_"+k]||"(không có: máy HS không nhận giọng được, cô nghe bản thu)")}</p>${b==="go"?`<p class="small muted">🤖 Đang chấm, khoảng 10–30 giây…</p>`:b?`<p class="small">⚠ ${esc(b.slice(4))}</p>`:""}
+     ${o?`${aiView(o)}<label class="small" for="f_aifb"><b>Nhận xét gửi HS</b> (cô sửa trực tiếp)</label><textarea id="f_aifb" class="nt" rows="5" data-aied="${esc(AISEL)}">${esc(ed)}</textarea>${fixH(o)}<p>🎯 ${esc(o.next)}</p>
+       <div class="actions"><button type="button" class="btn sm" data-aiok="${esc(AISEL)}">${sent?"✅ Đã gửi · Gửi lại bản sửa":"✅ Gửi HS"}</button>${sent?`<span class="small muted">HS đã thấy nhận xét này.</span>`:`<span class="small muted">HS chưa thấy gì cho tới khi cô bấm Gửi.</span>`}</div>`:""}</div>`}}
   return `<details class="card keep aucard"${rows.length?" open":""}><summary><b>🎧 Bản thu của lớp</b> <span class="small muted">${rows.length}/${prow().length} bạn đã gửi · ▶ nghe · ⬇ tải${aik?" · 🤖 điểm AI Fluency/Vocab/Grammar":""}</span></summary>
    ${AUP?`<div class="auplay"><b>${esc(AUP.lab)}</b>${AUP.url?`<audio controls autoplay class="keep" src="${AUP.url}"></audio>`:`<span class="small muted">Đang tải bản thu…</span>`}<button type="button" class="btn ghost sm" data-ap="">✕</button></div>`:""}
-   ${aik?`<div class="actions"><button type="button" class="btn${sh?"":" ghost"} sm" data-rv="ais_${cur}">${sh?"🙈 Ẩn nhận xét AI với HS":"👁 Cho HS xem nhận xét AI"}</button><span class="small muted">${AION?"Chấm tự động đang bật.":"Chấm tự động chưa bật (chưa có API key)."} AI chấm từ lời chép, không chấm phát âm. Cô xem trước rồi mới mở cho HS.</span></div>`:""}
+   ${aik?`<p class="small muted">🤖 Bấm vào nút cạnh tên HS để xem lời chép, rồi bấm “Chấm bằng AI”. ${AION?"":"(Chưa có API key nên chưa chấm được.)"} AI chấm từ lời chép, không chấm phát âm. HS chỉ thấy nhận xét sau khi cô bấm “✅ Gửi HS”.</p>`:""}
    ${det}${rows.length?`<div class="tw"><table><tbody>${rows.map(([r,a])=>`<tr><td><b>${esc(r.name)}</b></td><td>${a.map(k=>item(r,k)).join("")}</td></tr>`).join("")}</tbody></table></div>
    <p class="small muted">Cả lớp nghe: bấm ▶ rồi chia sẻ màn hình kèm âm thanh. Bản thu lưu trong thư mục “IELTS 7.5 Lab — bản thu” trên Drive của cô.</p>`:`<p class="small muted">Chưa có bản thu. HS bấm ⏹ Dừng là web tự gửi.</p>`}</details>`}
 const VB_ON=["p2a","p2b","p3"];
@@ -1119,6 +1123,8 @@ document.addEventListener("click",e=>{const q=s=>e.target.closest(s);let x;
   if((x=q("[data-ru]"))){const k=x.dataset.ru;if(REC[k])upAudio(k,REC[k].b,sec(k));return}
   if((x=q("[data-ais]"))&&T()){AISEL=AISEL===x.dataset.ais?"":x.dataset.ais;draw();return}
   if((x=q("[data-air]"))&&T()){const [nm,k]=x.dataset.air.split("|"),r=prow().find(y=>y.name===nm);if(r)aiAsk(k,r["tx_"+k],+r["rl_"+k]||0,nm);return}
+  if((x=q("[data-aiok]"))&&T()){const key=x.dataset.aiok,[nm,k]=key.split("|"),r=prow().find(y=>y.name===nm),o=aiP(r&&r["ai_"+k]);if(!o)return;const ta=document.getElementById("f_aifb");o.fb=ta?ta.value.trim():o.fb;o.ok=true;
+    const stu=JSON.stringify({fb:o.fb,fixes:o.fixes,next:o.next,t:Date.now()});x.disabled=true;call("api_teacherSave",L,CL,PIN,nm,{["ai_"+k]:JSON.stringify(o),["aiok_"+k]:stu}).then(()=>{r["ai_"+k]=JSON.stringify(o);r["aiok_"+k]=stu;AIED[key]=null;toast("Đã gửi nhận xét cho "+nm);draw()}).catch(e=>{x.disabled=false;toast("Chưa gửi được: "+(e&&e.message||e))});return}
   if((x=q("[data-ap]"))&&T()){if(AUP&&AUP.url&&AUP.url.indexOf("blob:")===0)URL.revokeObjectURL(AUP.url);if(!x.dataset.ap){AUP=null;draw();return}const [nm,k,id,mime]=x.dataset.ap.split("|");AUP={lab:nm+" · "+auLab(k),url:""};draw();
     if(id.indexOf("mock:")===0){const b64=LS.get("mockau-"+id,"");AUP.url=b64?URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:mime})):"";draw();return}
     call("api_audio",L,CL,PIN,id).then(r=>{const b=Uint8Array.from(atob(r.b64),c=>c.charCodeAt(0));AUP.url=URL.createObjectURL(new Blob([b],{type:r.mime||mime}));draw()})
@@ -1126,7 +1132,7 @@ document.addEventListener("click",e=>{const q=s=>e.target.closest(s);let x;
   if((x=q("[data-au]"))&&T()){const [id,mime]=x.dataset.au.split("|");if(id.indexOf("mock:")===0){const b64=LS.get("mockau-"+id,"");if(!b64)return toast("Bản thu thử đã bị xoá");const u=URL.createObjectURL(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:mime}));if(x.dataset.dl){const a=document.createElement("a");a.href=u;a.download=x.dataset.dl;document.body.appendChild(a);a.click();a.remove()}else window.open(u,"_blank");return}
     window.open(x.dataset.dl?DRV+"uc?export=download&id="+id:DRV+"file/d/"+id+"/view","_blank","noopener");return}
   if((x=q("[data-rd]"))){const o=REC[x.dataset.rd];const a=document.createElement("a");a.href=o.url;a.download=`${ME} - ${L} - ${x.dataset.rd}.${/mp4/.test(o.type)?"m4a":"webm"}`;document.body.appendChild(a);a.click();a.remove()}});
-document.addEventListener("input",e=>{const f=e.target;if(f.id==="audr"){CLIP=null;DLG.currentTime=+f.value;return}if(f.dataset&&f.dataset.f&&f.classList.contains("nt"))save({[f.dataset.f]:f.value})});
+document.addEventListener("input",e=>{const f=e.target;if(f.dataset&&f.dataset.aied){AIED[f.dataset.aied]=f.value;return}if(f.id==="audr"){CLIP=null;DLG.currentTime=+f.value;return}if(f.dataset&&f.dataset.f&&f.classList.contains("nt"))save({[f.dataset.f]:f.value})});
 document.addEventListener("change",e=>{const f=e.target;if(!f.dataset)return;if(f.dataset.sel){save({[f.dataset.sel]:f.value},true)}else if(f.dataset.ck)save({[f.dataset.ck]:f.checked?"1":""},true);else if(f.classList.contains("nt"))setTimeout(draw,0)});
 
 /* ---------- 📘 Tổng hợp: chỉ các phần cô đã dạy qua, đáp án chỉ khi cô đã hiện ---------- */
@@ -1789,7 +1795,7 @@ setTimeout(function cols(){if(VIEW!=="present"||!PIN){if(VIEW!=="student")setTim
 /* bản chạy thử: HS chỉ nhận bài của mình + điểm quiz, giống máy chủ */
 {const _mp=MOCK.api_public.bind(MOCK);MOCK.api_public=(l,c,hb)=>{const p=_mp(l,c,hb);if(hb&&hb.name){const me=String(hb.name).toLowerCase();p.rows=p.rows.map(r=>{if(String(r.name).toLowerCase()===me)return r;const o={name:r.name};Object.keys(r).forEach(k=>{if(k.indexOf("quiz_")===0)o[k]=r[k]});return o})}return p}}
 /* thử trên máy (mock): bản thu giữ trong localStorage */
-setTimeout(()=>{if(typeof MOCK!=="undefined"&&!MOCK.api_aiOn){MOCK.api_aiOn=()=>({on:true});MOCK.api_aiGrade=function(l,c,name,k,part,q,tx,s){const o={fc:6,lr:6.5,gra:6,parts:"Point ✓ · Illustration ✓ · Comment ✗ (thử trên máy)",used:["call it a day"],misused:[],fixes:[{wrong:"I am usually stay up",right:"I usually stay up",why:"thừa am"}],good:"Có ví dụ cụ thể.",next:"Thêm 1 câu nhận xét ở cuối.",t:Date.now(),w:String(tx).split(/\s+/).length};this.api_save(l,c,name,{["ai_"+k]:JSON.stringify(o)});return o}}
+setTimeout(()=>{if(typeof MOCK!=="undefined"&&!MOCK.api_aiOn){MOCK.api_aiOn=()=>({on:true});MOCK.api_aiGrade=function(l,c,pin,name,k,part,q,tx,s){this.api_checkPin(pin);const o={fc:6,lr:7,gra:6,parts:"Point ✓ · Illustration ✓ · Comment ✗ (thử trên máy)",used:["call it a day"],fb:"Cô thấy câu trả lời của em đi thẳng vào ý và có ví dụ cụ thể (thử trên máy).",fixes:[{wrong:"I am usually stay up",right:"I usually stay up",why:"thừa am"}],next:"Thêm 1 câu nhận xét ở cuối.",gv:"Lời chép khá rõ.",ok:false,t:Date.now(),w:String(tx).split(/\s+/).length};this.api_save(l,c,name,{["ai_"+k]:JSON.stringify(o)});return o}}
   if(typeof MOCK!=="undefined"&&!MOCK.api_upAudio)MOCK.api_upAudio=function(l,c,name,k,mime,b64,s){const id="mock:"+Date.now(),v=[id,String(+s||0),String(mime).split(";")[0]].join("|");LS.set("mockau-"+id,b64);this.api_save(l,c,name,{["au_"+k]:v});return{ok:true,v}}},0);
 
 </script>
