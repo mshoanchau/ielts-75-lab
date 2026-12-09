@@ -649,6 +649,7 @@ b.ok{color:var(--E)}b.bad{color:var(--L)}
 .aucard td{vertical-align:top;padding:4px 6px}.auit{display:inline-flex;gap:2px;margin:2px 6px 2px 0}
 .auit.sel{outline:2px solid var(--P);border-radius:10px}.auplay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.auplay audio{height:36px;max-width:100%}
 .aidet{margin:6px 0}.aiv p{margin:.25em 0}.aiv ul{margin:.1em 0 .3em;padding-left:1.3em}.aist{margin-top:6px}.aist .tx{font-style:italic;color:var(--muted)}
+.resg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:6px}.resg span{background:#fff;border-radius:10px;padding:4px 10px;white-space:nowrap}.vim{display:inline;color:var(--muted);font-weight:400;font-style:normal}.resg span *{display:inline}.resg b{margin-right:6px}
 
 </style>
 </head>
@@ -941,6 +942,7 @@ function patchKids(a,b){const A=[...a.childNodes],B=[...b.childNodes];
     [...x.attributes].forEach(t=>{if(!keep(t)&&!y.hasAttribute(t.name))x.removeAttribute(t.name)});[...y.attributes].forEach(t=>{if(!keep(t)&&x.getAttribute(t.name)!==t.value)x.setAttribute(t.name,t.value)});patchKids(x,y)}}
 const cnt=(f,v)=>prow().filter(r=>sv(r[f])===String(v)).length,answered=f=>prow().filter(r=>sv(r[f])!=="").length;
 const mmss=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+const VI=w=>{const v=C.vocabAll.find(x=>x.w===w||x.w.replace(/someone’s|your|something/g,"").trim()===String(w).trim());return v?v.vi:({"stress-induced":"do căng thẳng gây ra"})[w]||""};
 const S=C.sets,SET=Object.keys(S),AO=(s,it)=>it.o||s.o||s.opts;
 const doneMe=id=>String(MINE["done_"+id]||"")==="1";
 const LOCKED=()=>SUBMIT.includes(cur)&&doneMe(cur);
@@ -1051,7 +1053,7 @@ const DYN={
    ${sc?`<div class="card" data-bt="find"><h2>Tìm cụm trong script. Trả lời bằng tiếng Anh</h2><p class="small">💡 Các cụm <mark class="ph">tô màu</mark> trong script bên dưới là cụm của bài. Em chỉ cần đọc các cụm tô màu, chọn cụm hợp với từng câu.</p>${C.find.map((x,i)=>`<p>${i+1}. ${esc(x[0])}</p>${T()?`<div class="small">${prow().map(r=>sv(r["fw_"+i]).trim()).filter(Boolean).slice(0,12).map(v=>`<span class="chipx">${esc(v)}</span>`).join(" ")||'<span class="muted">Chưa có câu trả lời</span>'}</div>`:sfield("fw_"+i,x[0])}${fo?`<p class="why"><b>${esc(x[1])}</b></p>`:""}`).join("")}${keyBtn("find","cụm cần tìm")}</div>
    <div class="card scr">${C.script.map(x=>`<p>${clipB([x[2]],"")} <b class="sp${x[0]}">${x[0]}:</b> ${hlT(x[1])}</p>`).join("")}</div>`:""}${discH("listen")}`},
  words:()=>`<div class="wgrid"><div class="card tint defs">${S.words.opts.map((o,i)=>`<p><b class="lt">${LET[i]}</b> ${esc(o)}</p>`).join("")}</div><div class="stack">${setH("words")}</div></div>${statusH("words")}${discH("words")}`,
- gapf:()=>`<div class="bank">${S.gapf.opts.map(o=>`<span class="chipx">${esc(o)}</span>`).join("")}</div><div class="card gp">${gapText()}</div>${statusH("gapf")}${RV().k_gapf?`<div class="card"><ol class="small">${S.gapf.items.map(it=>`<li><b>${esc(it.f)}</b>: ${esc(it.why)}</li>`).join("")}</ol></div>`:""}${T()&&RESON.gapf?`<div class="card tint small">${S.gapf.items.map((it,i)=>`${i+1}: <b>${cnt("gapf_"+i,it.a)}/${answered("gapf_"+i)}</b> đúng`).join(" · ")}</div>`:""}${discH("gapf")}`,
+ gapf:()=>`<div class="bank">${S.gapf.opts.map(o=>`<span class="chipx">${esc(o)}</span>`).join("")}</div><div class="card gp">${gapText()}</div>${statusH("gapf")}${RV().k_gapf?`<div class="card"><ol class="small">${S.gapf.items.map(it=>`<li><b>${esc(it.f)}</b>${VI(AO(S.gapf,it)[it.a])?` <span class="vim">(${esc(VI(AO(S.gapf,it)[it.a]))})</span>`:""}: ${esc(it.why)}</li>`).join("")}</ol></div>`:""}${T()&&RESON.gapf?`<div class="card tint small"><b>Kết quả lớp</b> <span class="muted">(số bạn đúng / số bạn đã làm)</span><div class="resg">${S.gapf.items.map((it,i)=>`<span><b>Câu ${i+1}</b> ${cnt("gapf_"+i,it.a)}/${answered("gapf_"+i)}</span>`).join("")}</div></div>`:""}${discH("gapf")}`,
  use:()=>`<div class="g2x">${setH("use")}</div>${statusH("use")}${earlyH("use")}`,
  pron:()=>`<div class="g2x">${C.pron.map((p,i)=>`<div class="card"><h2>${esc(p.w)}</h2><p class="stx">${esc(p.st)}</p><p class="mono small">${esc(p.ipa)}</p><p class="small">${esc(p.n)}</p><div class="actions">${clipB(p.t,"Nghe trong hội thoại")}<button type="button" class="btn ghost sm keep" data-say="${esc(p.w)}">🔊 Riêng cụm này</button></div>${T()?`<p class="small muted">🎙 ${recN("pr"+i)}/${prow().length} bạn đã đọc</p>`:recH("pr"+i,10)}</div>`).join("")}</div>`,
  p1m:()=>`<div class="cue"><b>${esc(S.p1m.lead)}</b></div><div class="stack">${setH("p1m")}</div>${statusH("p1m")}`,
